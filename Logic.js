@@ -3,14 +3,10 @@ let map, userMarker, currentLat, currentLng;
 let activeFilter  = 'hospital';
 let placesLoaded  = false;
  
-// ══════════════════════════════════════════
-//  تحميل Leaflet (مكتبة الخرائط المجانية)
-//  بيتحمل بس لما المستخدم يضغط على البحث
-// ══════════════════════════════════════════
 function loadMapsAPI() {
   if (placesLoaded) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    // CSS الخريطة
+    //  الخريطة
     const link = document.createElement('link');
     link.rel   = 'stylesheet';
     link.href  = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
@@ -25,27 +21,21 @@ function loadMapsAPI() {
   });
 }
  
-// ══════════════════════════════════════════
-//  تغيير الفلتر (مستشفى / صيدلية / عيادة)
-// ══════════════════════════════════════════
+
 function setFilter(el, type) {
   document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
   el.classList.add('active');
   activeFilter = type;
 }
  
-// ══════════════════════════════════════════
-//  تحديث رسالة الحالة
-// ══════════════════════════════════════════
+
 function setStatus(msg, color) {
   const el = document.getElementById('gps-status');
   el.textContent  = msg;
   el.style.color  = color || '#6b7280';
 }
  
-// ══════════════════════════════════════════
-//  تحديد الموقع عن طريق GPS
-// ══════════════════════════════════════════
+
 function getLocation() {
   if (!navigator.geolocation) {
     setStatus('متصفحك مش بيدعم GPS — استخدم البحث اليدوي', '#dc2626');
@@ -68,22 +58,20 @@ function getLocation() {
       btn.disabled  = false;
       btn.innerHTML = '<span>📡</span> حاول مرة تانية';
       if (err.code === 1)
-        setStatus('❌ رفضت إذن الموقع — استخدم البحث اليدوي', '#dc2626');
+        setStatus(' رفضت إذن الموقع — استخدم البحث اليدوي', '#dc2626');
       else
-        setStatus('❌ مش قادر يحدد موقعك — استخدم البحث اليدوي', '#dc2626');
+        setStatus(' مش قادر يحدد موقعك — استخدم البحث اليدوي', '#dc2626');
     },
     { timeout: 10000, maximumAge: 60000 }
   );
 }
  
-// ══════════════════════════════════════════
-//  بحث يدوي باسم المنطقة
-//  بيستخدم Nominatim (OpenStreetMap geocoder)
-// ══════════════════════════════════════════
+
+
 async function searchByText() {
   const val = document.getElementById('manualLocation').value.trim();
   if (!val) return;
-  setStatus('⏳ جاري البحث عن الموقع...', '#d97706');
+  setStatus(' جاري البحث عن الموقع...', '#d97706');
  
   try {
     const res  = await fetch(
@@ -92,30 +80,27 @@ async function searchByText() {
     );
     const data = await res.json();
     if (!data.length) {
-      setStatus('❌ مش لاقي الموقع ده — جرب اسم تاني', '#dc2626');
+      setStatus(' مش لاقي الموقع ده — جرب اسم تاني', '#dc2626');
       return;
     }
     currentLat = parseFloat(data[0].lat);
     currentLng = parseFloat(data[0].lon);
     const shortName = data[0].display_name.split(',')[0];
-    setStatus(`✅ وجدنا "${shortName}" — جاري البحث...`, '#1a7a4a');
+    setStatus(` وجدنا "${shortName}" — جاري البحث...`, '#1a7a4a');
     await initMapAndSearch(currentLat, currentLng);
   } catch {
-    setStatus('❌ مش قادر يبحث دلوقتي — تحقق من الإنترنت', '#dc2626');
+    setStatus(' مش قادر يبحث دلوقتي — تحقق من الإنترنت', '#dc2626');
   }
 }
  
-// ══════════════════════════════════════════
-//  تهيئة الخريطة + بدء البحث
-// ══════════════════════════════════════════
+
 async function initMapAndSearch(lat, lng) {
   await loadMapsAPI();
  
-  // إظهار الخريطة وإخفاء القائمة الثابتة
+ 
   document.getElementById('map-container').style.display    = 'block';
   document.getElementById('static-hospitals').style.display = 'none';
  
-  // إنشاء الخريطة أو تحديث موقعها
   if (!map) {
     map = L.map('map', { zoomControl: true }).setView([lat, lng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -127,7 +112,6 @@ async function initMapAndSearch(lat, lng) {
     if (userMarker) map.removeLayer(userMarker);
   }
  
-  // علامة موقع المستخدم (نقطة خضرا)
   const userIcon = L.divIcon({
     html: `<div style="
       width:18px; height:18px; background:#1a7a4a;
@@ -139,21 +123,17 @@ async function initMapAndSearch(lat, lng) {
   });
   userMarker = L.marker([lat, lng], { icon: userIcon })
     .addTo(map)
-    .bindPopup('<b>📍 موقعك الحالي</b>')
+    .bindPopup('<b> موقعك الحالي</b>')
     .openPopup();
  
   await searchNearbyPlaces(lat, lng);
 }
  
-// ══════════════════════════════════════════
-//  البحث في Overpass API (OpenStreetMap)
-//  ده بيجيب المستشفيات الحقيقية القريبة
-// ══════════════════════════════════════════
+
 async function searchNearbyPlaces(lat, lng) {
   const radius = parseInt(document.getElementById('radius-select').value) || 2000;
-  setStatus('🔍 جاري البحث في قاعدة بيانات الخرائط...', '#d97706');
+  setStatus(' جاري البحث في قاعدة بيانات الخرائط...', '#d97706');
  
-  // كل نوع له query مختلف
   const filterMap = {
     hospital:  'amenity~"hospital|clinic"',
     pharmacy:  'amenity="pharmacy"',
@@ -179,20 +159,16 @@ async function searchNearbyPlaces(lat, lng) {
     const data = await res.json();
     renderNearbyResults(data.elements, lat, lng);
   } catch {
-    setStatus('❌ مش قادر يحمّل البيانات — تحقق من الإنترنت', '#dc2626');
+    setStatus(' مش قادر يحمّل البيانات — تحقق من الإنترنت', '#dc2626');
   }
 }
  
-// ══════════════════════════════════════════
-//  إعادة البحث عند تغيير النطاق
-// ══════════════════════════════════════════
+
 function reSearch() {
   if (currentLat && currentLng) searchNearbyPlaces(currentLat, currentLng);
 }
  
-// ══════════════════════════════════════════
-//  إعادة الضبط (زرار "بداية")
-// ══════════════════════════════════════════
+
 function resetSearch() {
   document.getElementById('map-container').style.display    = 'none';
   document.getElementById('nearby-results').style.display   = 'none';
@@ -207,10 +183,7 @@ function resetSearch() {
   placesLoaded = false;
 }
  
-// ══════════════════════════════════════════
-//  حساب المسافة بين نقطتين (بالمتر)
-//  بيستخدم معادلة Haversine
-// ══════════════════════════════════════════
+
 function calcDistance(lat1, lng1, lat2, lng2) {
   const R    = 6371000; // نصف قطر الأرض بالمتر
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -225,7 +198,6 @@ function formatDist(m) {
   return m >= 1000 ? (m / 1000).toFixed(1) + ' كم' : m + ' متر';
 }
  
-// أيقونة حسب النوع
 function getPlaceIcon(tags) {
   if (tags.amenity === 'pharmacy') return '💊';
   if (tags.amenity === 'clinic')   return '🩺';
@@ -233,18 +205,14 @@ function getPlaceIcon(tags) {
   return '🏥';
 }
  
-// اسم النوع بالعربي
 function getTypeLabel(tags) {
   if (tags.amenity === 'pharmacy') return 'صيدلية';
   if (tags.amenity === 'clinic')   return 'عيادة';
   return 'مستشفى';
 }
  
-// ══════════════════════════════════════════
-//  رسم النتائج على الخريطة + الكروت
-// ══════════════════════════════════════════
+
 function renderNearbyResults(elements, userLat, userLng) {
-  // نحذف الماركرز القديمة (غير ماركر المستخدم)
   if (map) {
     map.eachLayer(layer => {
       if (layer !== userMarker && layer._url === undefined)
@@ -252,7 +220,6 @@ function renderNearbyResults(elements, userLat, userLng) {
     });
   }
  
-  // نحسب الإحداثيات والمسافة لكل عنصر
   const places = elements.map(el => {
     const lat = el.lat || el.center?.lat;
     const lng = el.lon || el.center?.lon;
@@ -269,7 +236,6 @@ function renderNearbyResults(elements, userLat, userLng) {
     return;
   }
  
-  // إضافة ماركر لكل نتيجة على الخريطة
   places.forEach((p, i) => {
     const icon = L.divIcon({
       html: `<div style="
@@ -287,11 +253,9 @@ function renderNearbyResults(elements, userLat, userLng) {
       .bindPopup(`<b>${name}</b><br><small>${formatDist(p._dist)} منك</small>`);
   });
  
-  // نضبط حدود الخريطة تشمل كل النتائج
   const allPoints = [[userLat, userLng], ...places.map(p => [p._lat, p._lng])];
   map.fitBounds(allPoints, { padding: [30, 30] });
  
-  // رسم الكروت
   const container = document.getElementById('nearby-cards');
   container.innerHTML = places.map((p, i) => {
     const tags          = p.tags || {};
@@ -325,7 +289,6 @@ function renderNearbyResults(elements, userLat, userLng) {
     `;
   }).join('');
  
-  // تحديث عداد النتائج
   const label = { hospital: 'مستشفى', pharmacy: 'صيدلية', clinic: 'عيادة', emergency: 'مستشفى طوارئ' };
   document.getElementById('nearby-count').textContent =
     `وجدنا ${places.length} ${label[activeFilter] || 'مرفق صحي'} قريب منك`;
