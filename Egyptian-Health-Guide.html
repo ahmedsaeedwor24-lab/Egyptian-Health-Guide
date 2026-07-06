@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل صحتك — معلومة طبية موثوقة بلغتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="Style.css">
+<script src="Logic.js"></script>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">🩺</div>
+      <div>
+        <span class="logo-text">دليل صحتك</span>
+        <span class="logo-sub">معلومة طبية موثوقة</span>
+      </div>
+    </a>
+    <nav>
+      <a href="#diseases" class="active">الأمراض</a>
+      <a href="#medicines">الأدوية</a>
+      <a href="#hospitals">المستشفيات</a>
+      <a href="#emergency">الطوارئ</a>
+    </nav>
+    <a href="tel:123" class="emergency-btn">🚨 طوارئ: 123</a>
+  </div>
+</header>
+
+<!-- ════ HERO ════ -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag">🇪🇬 متخصص للمواطن المصري</div>
+    <h1>فاهم صحتك<br><span>بلغتك وبثقة</span></h1>
+    <p>ابحث عن أعراضك، تعرف على أدويتك، وأقرب مستشفى منك —<br>معلومات طبية موثوقة ومجانية للجميع</p>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="اكتب المرض أو العرض... (مثلاً: صداع، سكري، ضغط)" autocomplete="off">
+      <button onclick="doSearch()">🔍 ابحث</button>
+    </div>
+    <p class="search-hint">جرّب: أنيميا · تهاب الكبد · حصوات الكلى · حساسية</p>
+  </div>
+</section>
+
+<!-- Search results -->
+<div id="search-results">
+  <p class="result-count" id="result-count"></p>
+  <div class="cards-grid" id="result-cards"></div>
+</div>
+
+<section class="section" id="hospitals">
+  <div class="section-inner">
+    <div class="section-header">
+      <p class="section-label">دليل المستشفيات</p>
+      <h2 class="section-title">أقرب مستشفى منك</h2>
+      <p class="section-desc">اضغط على الزر وهنجيبلك المستشفيات الحقيقية القريبة منك فوراً</p>
+    </div>
+ 
+    <!-- GPS FINDER BOX -->
+    <div id="gps-box" style="
+      background: linear-gradient(135deg, #e8f5ee 0%, #e0f2f7 100%);
+      border: 1.5px dashed #2a9d5c;
+      border-radius: 16px;
+      padding: 2.5rem;
+      text-align: center;
+      margin-bottom: 2rem;
+    ">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">📍</div>
+      <h3 style="font-size: 1.2rem; font-weight: 700; color: #1a7a4a; margin-bottom: .5rem;">ابحث عن مستشفيات قريبة منك</h3>
+      <p style="font-size: 14px; color: #4b5563; margin-bottom: 1.5rem; line-height: 1.7;">
+        هنستخدم GPS الجهاز بتاعك — لو رفضت الإذن، تقدر تكتب اسم المنطقة يدوياً
+      </p>
+ 
+      <!-- Filter chips -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:1.5rem;">
+        <button class="filter-chip active" data-type="hospital" onclick="setFilter(this,'hospital')">🏥 مستشفيات</button>
+        <button class="filter-chip" data-type="pharmacy" onclick="setFilter(this,'pharmacy')">💊 صيدليات</button>
+        <button class="filter-chip" data-type="clinic" onclick="setFilter(this,'clinic')">🩺 عيادات</button>
+        <button class="filter-chip" data-type="emergency" onclick="setFilter(this,'emergency')">🚨 طوارئ فقط</button>
+      </div>
+ 
+      <!-- Manual search -->
+      <div style="display:flex; gap:8px; max-width:480px; margin:0 auto 1rem;">
+        <input type="text" id="manualLocation"
+          placeholder="أو اكتب اسم المنطقة... (مثلاً: المعادي، أسيوط، الإسكندرية)"
+          style="flex:1; border:1px solid #d1d5db; border-radius:10px; padding:10px 14px;
+          font-family:'Cairo',sans-serif; font-size:14px; outline:none; text-align:right;"
+          onkeydown="if(event.key==='Enter') searchByText()">
+        <button onclick="searchByText()" style="
+          background:#1a7a4a; color:white; border:none; border-radius:10px;
+          padding:10px 16px; font-family:'Cairo',sans-serif; font-size:13px;
+          font-weight:600; cursor:pointer; white-space:nowrap;">ابحث</button>
+      </div>
+ 
+      <!-- GPS Button -->
+      <button id="gps-btn" onclick="getLocation()" style="
+        background: #1a7a4a; color: white; border: none; border-radius: 12px;
+        padding: 14px 32px; font-family: 'Cairo', sans-serif; font-size: 15px;
+        font-weight: 700; cursor: pointer; display:inline-flex; align-items:center;
+        gap: 8px; box-shadow: 0 4px 12px rgba(26,122,74,0.3); transition: all .2s;
+      ">
+        <span>📡</span> حدد موقعي تلقائياً
+      </button>
+      <p id="gps-status" style="font-size:13px; color:#6b7280; margin-top:.75rem; min-height:20px;"></p>
+    </div>
+ 
+    <!-- MAP (مخفي في البداية، بيظهر بعد التحديد) -->
+    <div id="map-container" style="display:none; margin-bottom:1.5rem;">
+      <div id="map" style="width:100%; height:380px; border-radius:14px; overflow:hidden;
+        border:1px solid #e5e7eb; box-shadow:0 4px 12px rgba(0,0,0,0.08);"></div>
+    </div>
+ 
+    <!-- RESULTS (مخفي في البداية) -->
+    <div id="nearby-results" style="display:none;">
+      <div style="display:flex; align-items:center; justify-content:space-between;
+        margin-bottom:1rem; flex-wrap:wrap; gap:8px;">
+        <p id="nearby-count" style="font-size:14px; color:#4b5563; font-weight:500;"></p>
+        <div style="display:flex; gap:8px;">
+          <select id="radius-select" onchange="reSearch()" style="
+            border:1px solid #d1d5db; border-radius:8px; padding:6px 10px;
+            font-family:'Cairo',sans-serif; font-size:13px; color:#374151; outline:none;">
+            <option value="1000">نطاق 1 كم</option>
+            <option value="2000" selected>نطاق 2 كم</option>
+            <option value="5000">نطاق 5 كم</option>
+            <option value="10000">نطاق 10 كم</option>
+          </select>
+          <button onclick="resetSearch()" style="
+            background:#f3f4f6; border:1px solid #d1d5db; border-radius:8px;
+            padding:6px 12px; font-family:'Cairo',sans-serif; font-size:13px;
+            cursor:pointer; color:#374151;">↩ بداية</button>
+        </div>
+      </div>
+      <div class="hospitals-grid" id="nearby-cards"></div>
+    </div>
+ 
+    <!-- FALLBACK — قائمة ثابتة تظهر في البداية -->
+    <div id="static-hospitals">
+      <p style="font-size:13px; color:#9ca3af; text-align:center; margin-bottom:1.5rem;">
+        مستشفيات مرجعية رئيسية في مصر
+      </p>
+      <div class="hospitals-grid">
+        <div class="hospital-card">
+          <div class="hospital-icon">🏥</div>
+          <div>
+            <div class="hospital-name">مستشفى قصر العيني</div>
+            <div class="hospital-type">حكومي جامعي — القاهرة</div>
+            <div class="hospital-detail">المنيل، القاهرة · طوارئ 24 ساعة</div>
+            <div class="hospital-phone"><a href="tel:0223639215">📞 02-2363-9215</a></div>
+          </div>
+        </div>
+        <div class="hospital-card">
+          <div class="hospital-icon">🏥</div>
+          <div>
+            <div class="hospital-name">مستشفى أسيوط الجامعي</div>
+            <div class="hospital-type">جامعي — أسيوط</div>
+            <div class="hospital-detail">الجامعة، أسيوط · خدمة صعيد مصر</div>
+            <div class="hospital-phone"><a href="tel:0882333110">📞 088-233-3110</a></div>
+          </div>
+        </div>
+        <div class="hospital-card">
+          <div class="hospital-icon">🏥</div>
+          <div>
+            <div class="hospital-name">مستشفى الإسكندرية الجامعي</div>
+            <div class="hospital-type">جامعي — الإسكندرية</div>
+            <div class="hospital-detail">محطة الرمل، الإسكندرية · طوارئ</div>
+            <div class="hospital-phone"><a href="tel:034867700">📞 03-486-7700</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+  </div>
+</section>
+
+
+<!-- Quick links -->
+<div class="quick-links">
+  <div class="quick-links-inner">
+    <span style="font-size:13px;color:var(--gray-400);align-self:center;white-space:nowrap">بحث سريع:</span>
+    <a class="quick-chip" href="#" onclick="quickSearch('أنيميا')">نقص الحديد</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('ضغط الدم')">ضغط الدم</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('سكري')">السكري</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('حصوات الكلى')">حصوات الكلى</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('التهاب الكبد')">التهاب الكبد</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('حساسية')">الحساسية</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('غدة درقية')">الغدة الدرقية</a>
+    <a class="quick-chip" href="#" onclick="quickSearch('ديسك')">ديسك الظهر</a>
+  </div>
+</div>
+
+<!-- ════ DISEASES ════ -->
+<section class="section" id="diseases">
+  <div class="section-inner">
+    <div class="section-header">
+      <p class="section-label">أمراض شائعة في مصر</p>
+      <h2 class="section-title">اعرف أكتر عن صحتك</h2>
+      <p class="section-desc">كل صفحة مرض مكتوبة بإشراف طبي بلغة سهلة ومفهومة</p>
+    </div>
+    <div class="cards-grid" id="all-cards"></div>
+  </div>
+</section>
+
+<!-- ════ MEDICINES ════ -->
+<section class="section section-alt" id="medicines">
+  <div class="section-inner">
+    <div class="section-header">
+      <p class="section-label">دليل الأدوية</p>
+      <h2 class="section-title">أدويتك بالتفصيل</h2>
+      <p class="section-desc">الأسعار، البدائل الأرخص، وتحذيرات التداخل الدوائي</p>
+    </div>
+    <div class="meds-grid">
+
+      <div class="med-card">
+        <div class="med-name">بانادول</div>
+        <div class="med-generic">Paracetamol 500mg</div>
+        <div class="med-row"><span>السعر</span><span>3–5 جنيه</span></div>
+        <div class="med-row"><span>الجرعة العادية</span><span>قرص كل 6 ساعات</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>ألم، حمى</span></div>
+        <div class="med-row"><span>الحد الأقصى يومياً</span><span>4 جرامات (8 أقراص)</span></div>
+        <div class="med-alt">✅ بديل أرخص: بنادول جنريك 500mg بـ 1.5 جنيه</div>
+      </div>
+
+      <div class="med-card">
+        <div class="med-name">نورمو جلوك</div>
+        <div class="med-generic">Metformin 500mg</div>
+        <div class="med-row"><span>السعر</span><span>8–12 جنيه</span></div>
+        <div class="med-row"><span>الجرعة</span><span>قرص مع الأكل</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>سكري النوع 2</span></div>
+        <div class="med-row"><span>تحذير</span><span>مع وجبة دايماً</span></div>
+        <div class="med-alt">✅ بديل: ميتفورمين جنريك 500mg بـ 5 جنيه</div>
+      </div>
+
+      <div class="med-card">
+        <div class="med-name">كونكور</div>
+        <div class="med-generic">Bisoprolol 5mg</div>
+        <div class="med-row"><span>السعر</span><span>25–35 جنيه</span></div>
+        <div class="med-row"><span>الجرعة</span><span>قرص يومياً صباحاً</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>ضغط الدم، القلب</span></div>
+        <div class="med-row"><span>تحذير مهم</span><span>متوقفش فجأة ❌</span></div>
+        <div class="med-alt">⚠️ لا تتوقف بدون استشارة الطبيب</div>
+      </div>
+
+      <div class="med-card">
+        <div class="med-name">زيرتيك</div>
+        <div class="med-generic">Cetirizine 10mg</div>
+        <div class="med-row"><span>السعر</span><span>10–15 جنيه</span></div>
+        <div class="med-row"><span>الجرعة</span><span>قرص يومياً (ليلاً أحسن)</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>حساسية، رشح، عيون</span></div>
+        <div class="med-row"><span>تأثير جانبي</span><span>نعاس أحياناً</span></div>
+        <div class="med-alt">✅ بديل: لوراتادين بـ 5 جنيه</div>
+      </div>
+
+      <div class="med-card">
+        <div class="med-name">أوميبرازول</div>
+        <div class="med-generic">Omeprazole 20mg</div>
+        <div class="med-row"><span>السعر</span><span>6–10 جنيه</span></div>
+        <div class="med-row"><span>الجرعة</span><span>قرص قبل الأكل بـ 30 دقيقة</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>حموضة، قرحة المعدة</span></div>
+        <div class="med-row"><span>فترة الاستخدام</span><span>4–8 أسابيع عادةً</span></div>
+        <div class="med-alt">✅ بديل: لانسوبرازول 15mg</div>
+      </div>
+
+      <div class="med-card">
+        <div class="med-name">فيتامين D3</div>
+        <div class="med-generic">Cholecalciferol 1000 IU</div>
+        <div class="med-row"><span>السعر</span><span>20–40 جنيه</span></div>
+        <div class="med-row"><span>الجرعة</span><span>قرص يومياً مع الأكل</span></div>
+        <div class="med-row"><span>الاستخدام</span><span>نقص فيتامين D، العظام</span></div>
+        <div class="med-row"><span>ملاحظة</span><span>الجرعة تتحدد بالتحليل</span></div>
+        <div class="med-alt">✅ شائع جداً في مصر — 70% يعانون نقصه</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════ HOSPITALS ════ -->
+<section class="section" id="hospitals">
+  <div class="section-inner">
+    <div class="section-header">
+      <p class="section-label">دليل المستشفيات</p>
+      <h2 class="section-title">أقرب مستشفى منك</h2>
+      <p class="section-desc">مستشفيات حكومية وتأمين صحي في القاهرة والمحافظات</p>
+    </div>
+    <div class="hospitals-grid">
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى قصر العيني</div>
+          <div class="hospital-type">حكومي جامعي — القاهرة</div>
+          <div class="hospital-detail">المنيل، القاهرة<br>طوارئ 24 ساعة · تخصصات كاملة</div>
+          <div class="hospital-phone"><a href="tel:0223639215">📞 02-2363-9215</a></div>
+        </div>
+      </div>
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى المطرية التعليمي</div>
+          <div class="hospital-type">حكومي — القاهرة</div>
+          <div class="hospital-detail">المطرية، القاهرة<br>طوارئ · باطنة · جراحة</div>
+          <div class="hospital-phone"><a href="tel:0224183500">📞 02-2418-3500</a></div>
+        </div>
+      </div>
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى الحسين الجامعي</div>
+          <div class="hospital-type">جامعي — القاهرة</div>
+          <div class="hospital-detail">الدرب الأحمر، القاهرة<br>طوارئ 24 ساعة</div>
+          <div class="hospital-phone"><a href="tel:0225101491">📞 02-2510-1491</a></div>
+        </div>
+      </div>
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى الإسكندرية الجامعي</div>
+          <div class="hospital-type">جامعي — الإسكندرية</div>
+          <div class="hospital-detail">محطة الرمل، الإسكندرية<br>تخصصات كاملة · طوارئ</div>
+          <div class="hospital-phone"><a href="tel:034867700">📞 03-486-7700</a></div>
+        </div>
+      </div>
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى أسيوط الجامعي</div>
+          <div class="hospital-type">جامعي — أسيوط</div>
+          <div class="hospital-detail">الجامعة، أسيوط<br>خدمة صعيد مصر</div>
+          <div class="hospital-phone"><a href="tel:0882333110">📞 088-233-3110</a></div>
+        </div>
+      </div>
+
+      <div class="hospital-card">
+        <div class="hospital-icon">🏥</div>
+        <div>
+          <div class="hospital-name">مستشفى الصدر</div>
+          <div class="hospital-type">تخصصي أمراض صدر — القاهرة</div>
+          <div class="hospital-detail">عباسية، القاهرة<br>متخصص في أمراض الجهاز التنفسي</div>
+          <div class="hospital-phone"><a href="tel:0224820577">📞 02-2482-0577</a></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════ EMERGENCY ════ -->
+<section class="section section-alt" id="emergency">
+  <div class="section-inner">
+    <div class="section-header">
+      <p class="section-label">الطوارئ والإسعاف</p>
+      <h2 class="section-title">في حالة الطوارئ</h2>
+    </div>
+
+    <div class="emergency-banner">
+      <div class="em-icon">🚨</div>
+      <div>
+        <h3>أرقام الطوارئ المصرية</h3>
+        <p>في أي حالة طارئة، اتصل فوراً</p>
+      </div>
+      <div class="em-numbers">
+        <div class="em-num">
+          <span class="em-num-label">الإسعاف</span>
+          <span class="em-num-val">123</span>
+        </div>
+        <div class="em-num">
+          <span class="em-num-label">الشرطة</span>
+          <span class="em-num-val">122</span>
+        </div>
+        <div class="em-num">
+          <span class="em-num-label">خط وزارة الصحة</span>
+          <span class="em-num-val">08008880700</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-num">10+</span>
+        <span class="stat-label">أمراض موثقة</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">6+</span>
+        <span class="stat-label">أدوية شائعة</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">6+</span>
+        <span class="stat-label">مستشفى مُدرج</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">مجاني</span>
+        <span class="stat-label">100% مجاناً للجميع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-disclaimer">
+      ⚠️ <strong>تنبيه طبي مهم:</strong> المحتوى على هذا الموقع لأغراض التوعية الصحية فقط، ولا يُغني عن استشارة الطبيب المختص. في حالات الطوارئ، اتصل بالإسعاف فوراً على 123.
+    </div>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="logo" style="margin-bottom:.75rem">
+          <div class="logo-icon">🩺</div>
+          <span class="logo-text" style="color:white">دليل صحتك</span>
+        </div>
+        <p>منصة طبية مصرية مجانية تقدم معلومات صحية موثوقة بلغة سهلة لكل المواطنين.</p>
+      </div>
+      <div class="footer-col">
+        <h4>الأقسام</h4>
+        <a href="#diseases">دليل الأمراض</a>
+        <a href="#medicines">دليل الأدوية</a>
+        <a href="#hospitals">المستشفيات</a>
+        <a href="#emergency">أرقام الطوارئ</a>
+      </div>
+      <div class="footer-col">
+        <h4>عن الموقع</h4>
+        <a href="#">من نحن</a>
+        <a href="#">المراجعة الطبية</a>
+        <a href="#">سياسة الخصوصية</a>
+        <a href="#">تواصل معنا</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 دليل صحتك — جميع الحقوق محفوظة</span>
+      <span>صُنع في مصر 🇪🇬 بهدف خدمة المواطن</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ════ DISEASE MODAL ════ -->
+<div class="disease-modal" id="diseaseModal" onclick="closeModal(event)">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-header" id="modalHeader">
+      <div class="modal-header-icon" id="modalIcon"></div>
+      <div>
+        <h2 id="modalTitle"></h2>
+        <p id="modalSub"></p>
+      </div>
+      <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+</body>
+</html>
